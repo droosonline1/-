@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة الاحترافية - دروس أونلاين</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass-card { background: #1e293b; border: 1px solid #334155; border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+        .input-dark { background: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 0.5rem; padding: 0.65rem 0.9rem; width: 100%; transition: 0.2s; }
+        .input-dark:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- الشريط العلوي -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center font-extrabold text-xl text-white shadow-lg">د</div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-white tracking-wide">منصة دروس أونلاين</h1>
+                    <p class="text-xs text-slate-400">لوحة التحكم المركزية - الصف الثالث الثانوي</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="loadAllData()" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2">
+                    <span>🔄</span> تحديث البيانات
+                </button>
+                <div id="conn-badge" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    جاري الاتصال بقاعدة البيانات...
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-8 space-y-8">
+
+        <!-- 1. بطاقات الإحصائيات الاحترافية -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="glass-card p-5 border-r-4 border-r-emerald-500 flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold">الطلاب النشطين (أكواد مفعلة)</p>
+                    <h2 id="stat-active-students" class="text-3xl font-extrabold text-white mt-1">0</h2>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-2xl">🎓</div>
+            </div>
+
+            <div class="glass-card p-5 border-r-4 border-r-sky-500 flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold">إجمالي الأكواد المُنشأة</p>
+                    <h2 id="stat-total-codes" class="text-3xl font-extrabold text-white mt-1">0</h2>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center text-2xl">🔑</div>
+            </div>
+
+            <div class="glass-card p-5 border-r-4 border-r-indigo-500 flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold">المدرسين المسجلين</p>
+                    <h2 id="stat-teachers" class="text-3xl font-extrabold text-white mt-1">0</h2>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-2xl">👨‍🏫</div>
+            </div>
+
+            <div class="glass-card p-5 border-r-4 border-r-amber-500 flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold">المحاضرات المنشورة</p>
+                    <h2 id="stat-lectures" class="text-3xl font-extrabold text-white mt-1">0</h2>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center text-2xl">🎬</div>
+            </div>
+        </section>
+
+        <!-- 2. قسم إنشاء الأكواد بالأيام والساعات + إضافة مدرس -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- إنشاء كود اشتراك -->
+            <div class="glass-card p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                    <h3 class="text-lg font-bold text-sky-400">🔑 إنشاء كود اشتراك طالب</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">اسم الطالب (اختياري - اسم واحد أو ثنائي):</label>
+                    <input type="text" id="code-student" class="input-dark" placeholder="مثال: أحمد محمود">
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">الكود:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="code-text" class="input-dark font-mono font-bold text-amber-400" placeholder="اضغط توليد أو اكتب كود">
+                        <button type="button" onclick="genCode()" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-lg font-bold text-sm shrink-0 transition">توليد</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">المدرس التابع له الكود:</label>
+                    <select id="code-teacher" class="input-dark"></select>
+                </div>
+
+                <!-- المدة بالأيام والساعات معاً -->
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">مدة الصلاحية (بالأيام والساعات):</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="relative">
+                            <input type="number" id="code-days" value="30" min="0" class="input-dark pl-14" placeholder="0">
+                            <span class="absolute left-3 top-2.5 text-xs text-slate-400 font-bold">يوم</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="code-hours" value="0" min="0" max="23" class="input-dark pl-14" placeholder="0">
+                            <span class="absolute left-3 top-2.5 text-xs text-slate-400 font-bold">ساعة</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">* مثال: لو عايز الكود 3 ساعات فقط، اكتب 0 في الأيام و 3 في الساعات.</p>
+                </div>
+
+                <button type="button" onclick="createCode()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg shadow-lg transition">
+                    حفظ وتفعيل الكود
+                </button>
+                <div id="msg-code" class="hidden text-center text-sm font-bold p-2 rounded-lg"></div>
+            </div>
+
+            <!-- إضافة مدرس + إضافة شهر -->
+            <div class="space-y-6">
+                <!-- إضافة مدرس -->
+                <div class="glass-card p-6 space-y-4">
+                    <h3 class="text-lg font-bold text-indigo-400 border-b border-slate-700 pb-3">👨‍🏫 إضافة مدرس جديد</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">اسم المدرس:</label>
+                            <input type="text" id="t-name" class="input-dark" placeholder="أ/ محمد علي">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">المادة:</label>
+                            <input type="text" id="t-subject" class="input-dark" placeholder="الفيزياء">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">رابط صورة المدرس (اختياري):</label>
+                        <input type="text" id="t-img" class="input-dark" placeholder="https://...">
+                    </div>
+                    <button type="button" onclick="addTeacher()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-lg transition">
+                        إضافة المدرس للمنصة
+                    </button>
+                    <div id="msg-teacher" class="hidden text-center text-sm font-bold p-2 rounded-lg"></div>
+                </div>
+
+                <!-- إضافة شهر / وحدة لمدرس -->
+                <div class="glass-card p-6 space-y-4">
+                    <h3 class="text-lg font-bold text-purple-400 border-b border-slate-700 pb-3">📅 إضافة شهر / باب جديد لمدرس</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">اختر المدرس:</label>
+                            <select id="m-teacher" class="input-dark"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">اسم الشهر / الباب:</label>
+                            <input type="text" id="m-title" class="input-dark" placeholder="مثال: الشهر الأول">
+                        </div>
+                    </div>
+                    <button type="button" onclick="addMonth()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-lg transition">
+                        حفظ الشهر
+                    </button>
+                    <div id="msg-month" class="hidden text-center text-sm font-bold p-2 rounded-lg"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. إضافة محاضرة + إضافة امتحان -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- إضافة محاضرة -->
+            <div class="glass-card p-6 space-y-4">
+                <h3 class="text-lg font-bold text-amber-400 border-b border-slate-700 pb-3">🎬 نشر محاضرة جديدة + PDF</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">المدرس:</label>
+                        <select id="l-teacher" class="input-dark"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">الشهر (اختياري):</label>
+                        <select id="l-month" class="input-dark"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">عنوان المحاضرة:</label>
+                    <input type="text" id="l-title" class="input-dark" placeholder="المحاضرة الأولى - شرح الفصل الأول">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">رابط الفيديو (YouTube / Drive):</label>
+                    <input type="text" id="l-video" class="input-dark" placeholder="ضع رابط الفيديو هنا">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">رابط مذكرة PDF (اختياري):</label>
+                    <input type="text" id="l-pdf" class="input-dark" placeholder="ضع رابط ملف PDF هنا">
+                </div>
+                <button type="button" onclick="addLecture()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-lg transition">
+                    نشر المحاضرة الآن
+                </button>
+                <div id="msg-lecture" class="hidden text-center text-sm font-bold p-2 rounded-lg"></div>
+            </div>
+
+            <!-- إضافة امتحان -->
+            <div class="glass-card p-6 space-y-4">
+                <h3 class="text-lg font-bold text-teal-400 border-b border-slate-700 pb-3">📝 إنشاء امتحان إلكتروني</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">المدرس:</label>
+                        <select id="ex-teacher" class="input-dark"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">عنوان الامتحان:</label>
+                        <input type="text" id="ex-title" class="input-dark" placeholder="اختبار شامل">
+                    </div>
+                </div>
+                <div id="questions-wrap" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="addQuestionUI()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-lg font-bold text-sm transition">+ إضافة سؤال</button>
+                    <button type="button" onclick="saveExam()" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-bold py-2.5 rounded-lg transition">حفظ ونشر الامتحان</button>
+                </div>
+                <div id="msg-exam" class="hidden text-center text-sm font-bold p-2 rounded-lg"></div>
+            </div>
+        </section>
+
+        <!-- 4. إدارة الأكواد والطلاب (إيقاف / تشغيل / حذف) -->
+        <section class="glass-card p-6">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-700 pb-4 mb-4 gap-2">
+                <div>
+                    <h3 class="text-lg font-bold text-white">🔐 سجل الأكواد والطلاب (تحكم كامل: إيقاف / تشغيل / حذف)</h3>
+                    <p class="text-xs text-slate-400">يمكنك إيقاف أي كود عن الطالب فوراً أو إعادة تشغيله بضغطة زر</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-800/80 text-slate-300 border-b border-slate-700">
+                            <th class="p-3">الكود</th>
+                            <th class="p-3">اسم الطالب</th>
+                            <th class="p-3">المدرس</th>
+                            <th class="p-3">المدة</th>
+                            <th class="p-3">حالة الاستخدام</th>
+                            <th class="p-3">حالة الكود (التحكم)</th>
+                            <th class="p-3">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-codes" class="divide-y divide-slate-800"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. إدارة المدرسين والشهور والمحاضرات المسجلة -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- جدول المدرسين والشهور -->
+            <div class="glass-card p-6 space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold text-indigo-400 border-b border-slate-700 pb-3 mb-3">👨‍🏫 المدرسين المسجلين حالياً</h3>
+                    <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-slate-800/80 text-slate-300">
+                                <tr><th class="p-2.5">المدرس</th><th class="p-2.5">المادة</th><th class="p-2.5">حذف</th></tr>
+                            </thead>
+                            <tbody id="table-teachers" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-bold text-purple-400 border-b border-slate-700 pb-3 mb-3">📅 الشهور المسجلة حالياً</h3>
+                    <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-slate-800/80 text-slate-300">
+                                <tr><th class="p-2.5">الشهر</th><th class="p-2.5">المدرس</th><th class="p-2.5">حذف</th></tr>
+                            </thead>
+                            <tbody id="table-months" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جدول المحاضرات والامتحانات المنشورة -->
+            <div class="glass-card p-6 space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold text-amber-400 border-b border-slate-700 pb-3 mb-3">🎬 المحاضرات المنشورة بالكامل</h3>
+                    <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-slate-800/80 text-slate-300">
+                                <tr><th class="p-2.5">عنوان المحاضرة</th><th class="p-2.5">المدرس</th><th class="p-2.5">حذف</th></tr>
+                            </thead>
+                            <tbody id="table-lectures" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-bold text-teal-400 border-b border-slate-700 pb-3 mb-3">📝 الامتحانات المنشورة بالكامل</h3>
+                    <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-slate-800/80 text-slate-300">
+                                <tr><th class="p-2.5">عنوان الامتحان</th><th class="p-2.5">المدرس</th><th class="p-2.5">حذف</th></tr>
+                            </thead>
+                            <tbody id="table-exams" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ⚠️ ضع رابط ومفتاح مشروع Supabase الخاصين بك هنا
+        const SUPABASE_URL = "https://your-project-id.supabase.co";
+        const SUPABASE_ANON_KEY = "your-anon-key";
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function notify(elId, text, ok) {
+            const el = document.getElementById(elId);
+            el.textContent = text;
+            el.className = `text-center text-sm font-bold p-2.5 rounded-lg block ${ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`;
+            setTimeout(() => el.classList.add('hidden'), 4000);
+        }
+
+        function genCode() {
+            const rnd = Math.floor(100000 + Math.random() * 900000);
+            document.getElementById('code-text').value = "STD-" + rnd;
+        }
+
+        async function initApp() {
+            const badge = document.getElementById('conn-badge');
+            const { error } = await supabase.from('teachers').select('id').limit(1);
+            if (error) {
+                badge.textContent = "⚠️ فشل الاتصال بـ Supabase";
+                badge.className = "px-4 py-2 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30";
+            } else {
+                badge.textContent = "🟢 متصل بقاعدة البيانات";
+                badge.className = "px-4 py-2 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                loadAllData();
+            }
+        }
+
+        async function loadAllData() {
+            // 1. جلب المدرسين
+            const { data: teachers } = await supabase.from('teachers').select('*').order('created_at', { ascending: false });
+            document.getElementById('stat-teachers').textContent = teachers?.length || 0;
+
+            const teacherSelects = ['code-teacher', 'm-teacher', 'l-teacher', 'ex-teacher'];
+            teacherSelects.forEach(id => {
+                const sel = document.getElementById(id);
+                const prev = sel.value;
+                sel.innerHTML = '<option value="">-- اختر المدرس --</option>';
+                teachers?.forEach(t => sel.innerHTML += `<option value="${t.id}">${t.name} (${t.subject || ''})</option>`);
+                if (prev) sel.value = prev;
+            });
+
+            const tTable = document.getElementById('table-teachers');
+            tTable.innerHTML = teachers?.length ? '' : '<tr><td colspan="3" class="p-3 text-center text-slate-500">لا يوجد مدرسين</td></tr>';
+            teachers?.forEach(t => {
+                tTable.innerHTML += `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-2.5 font-bold text-white">${t.name}</td>
+                        <td class="p-2.5 text-slate-300">${t.subject || '-'}</td>
+                        <td class="p-2.5"><button onclick="deleteRow('teachers', '${t.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white px-2.5 py-1 rounded text-xs font-bold transition">حذف</button></td>
+                    </tr>`;
+            });
+
+            // 2. جلب الشهور
+            const { data: months } = await supabase.from('months').select('*, teachers(name)').order('created_at', { ascending: false });
+            const mSel = document.getElementById('l-month');
+            mSel.innerHTML = '<option value="">-- بدون شهر محدد --</option>';
+            months?.forEach(m => mSel.innerHTML += `<option value="${m.id}">${m.title} (${m.teachers?.name || ''})</option>`);
+
+            const mTable = document.getElementById('table-months');
+            mTable.innerHTML = months?.length ? '' : '<tr><td colspan="3" class="p-3 text-center text-slate-500">لا توجد شهور مسجلة</td></tr>';
+            months?.forEach(m => {
+                mTable.innerHTML += `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-2.5 font-bold text-white">${m.title}</td>
+                        <td class="p-2.5 text-slate-300">${m.teachers?.name || '-'}</td>
+                        <td class="p-2.5"><button onclick="deleteRow('months', '${m.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white px-2.5 py-1 rounded text-xs font-bold transition">حذف</button></td>
+                    </tr>`;
+            });
+
+            // 3. جلب المحاضرات
+            const { data: lectures } = await supabase.from('lectures').select('*, teachers(name)').order('created_at', { ascending: false });
+            document.getElementById('stat-lectures').textContent = lectures?.length || 0;
+
+            const lTable = document.getElementById('table-lectures');
+            lTable.innerHTML = lectures?.length ? '' : '<tr><td colspan="3" class="p-3 text-center text-slate-500">لا توجد محاضرات</td></tr>';
+            lectures?.forEach(l => {
+                lTable.innerHTML += `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-2.5 font-bold text-white">${l.title}</td>
+                        <td class="p-2.5 text-slate-300">${l.teachers?.name || '-'}</td>
+                        <td class="p-2.5"><button onclick="deleteRow('lectures', '${l.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white px-2.5 py-1 rounded text-xs font-bold transition">حذف</button></td>
+                    </tr>`;
+            });
+
+            // 4. جلب الامتحانات
+            const { data: exams } = await supabase.from('exams').select('*, teachers(name)').order('created_at', { ascending: false });
+            const eTable = document.getElementById('table-exams');
+            eTable.innerHTML = exams?.length ? '' : '<tr><td colspan="3" class="p-3 text-center text-slate-500">لا توجد امتحانات</td></tr>';
+            exams?.forEach(ex => {
+                eTable.innerHTML += `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-2.5 font-bold text-white">${ex.title}</td>
+                        <td class="p-2.5 text-slate-300">${ex.teachers?.name || '-'}</td>
+                        <td class="p-2.5"><button onclick="deleteRow('exams', '${ex.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white px-2.5 py-1 rounded text-xs font-bold transition">حذف</button></td>
+                    </tr>`;
+            });
+
+            // 5. جلب الأكواد
+            const { data: codes } = await supabase.from('activation_codes').select('*, teachers(name)').order('created_at', { ascending: false });
+            document.getElementById('stat-total-codes').textContent = codes?.length || 0;
+            const activeCount = codes?.filter(c => c.is_used).length || 0;
+            document.getElementById('stat-active-students').textContent = activeCount;
+
+            const cTable = document.getElementById('table-codes');
+            cTable.innerHTML = codes?.length ? '' : '<tr><td colspan="7" class="p-4 text-center text-slate-500">لا توجد أكواد مُنشأة</td></tr>';
+            codes?.forEach(c => {
+                const isSuspended = c.is_active === false;
+                const totalHrs = c.duration_hours || 720;
+                const d = Math.floor(totalHrs / 24);
+                const h = totalHrs % 24;
+                const durationText = `${d > 0 ? d + ' يوم ' : ''}${h > 0 ? h + ' ساعة' : (d === 0 ? '0 ساعة' : '')}`;
+
+                cTable.innerHTML += `
+                    <tr class="hover:bg-slate-800/40 ${isSuspended ? 'opacity-60' : ''}">
+                        <td class="p-3 font-mono font-bold text-amber-400">${c.code}</td>
+                        <td class="p-3 text-white font-semibold">${c.student_name || 'غير محدد'}</td>
+                        <td class="p-3 text-slate-300">${c.teachers?.name || '-'}</td>
+                        <td class="p-3 text-slate-300">${durationText}</td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${c.is_used ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-700 text-slate-300'}">
+                                ${c.is_used ? 'مُستخدم (طالب نشط)' : 'لم يُستخدم بعد'}
+                            </span>
+                        </td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isSuspended ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+                                ${isSuspended ? 'موقوف ⛔' : 'شغال ✅'}
+                            </span>
+                        </td>
+                        <td class="p-3 flex items-center gap-2">
+                            <button onclick="toggleCodeStatus('${c.id}', ${isSuspended})" class="${isSuspended ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-amber-600 hover:bg-amber-500'} text-white px-2.5 py-1 rounded text-xs font-bold transition">
+                                ${isSuspended ? 'تشغيل' : 'إيقاف'}
+                            </button>
+                            <button onclick="deleteRow('activation_codes', '${c.id}')" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded text-xs font-bold transition">
+                                حذف
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        // إنشاء كود بالأيام والساعات
+        async function createCode() {
+            const student_name = document.getElementById('code-student').value.trim();
+            const code = document.getElementById('code-text').value.trim();
+            const teacher_id = document.getElementById('code-teacher').value;
+            const days = parseInt(document.getElementById('code-days').value) || 0;
+            const hours = parseInt(document.getElementById('code-hours').value) || 0;
+
+            if (!code) return notify('msg-code', 'يرجى كتابة الكود أو الضغط على توليد.', false);
+            if (!teacher_id) return notify('msg-code', 'يرجى اختيار المدرس التابع له الكود.', false);
+            if (days === 0 && hours === 0) return notify('msg-code', 'يرجى تحديد المدة بالأيام أو الساعات.', false);
+
+            const duration_hours = (days * 24) + hours;
+
+            const { error } = await supabase.from('activation_codes').insert([{
+                code, student_name, teacher_id, duration_hours, is_active: true
+            }]);
+
+            if (error) notify('msg-code', 'خطأ: ' + error.message, false);
+            else {
+                notify('msg-code', `تم حفظ الكود (${code}) بنجاح!`, true);
+                document.getElementById('code-student').value = '';
+                document.getElementById('code-text').value = '';
+                loadAllData();
+            }
+        }
+
+        // إيقاف أو تشغيل الكود
+        async function toggleCodeStatus(id, currentlySuspended) {
+            const { error } = await supabase.from('activation_codes').update({ is_active: currentlySuspended }).eq('id', id);
+            if (error) alert('خطأ أثناء تغيير حالة الكود: ' + error.message);
+            else loadAllData();
+        }
+
+        async function addTeacher() {
+            const name = document.getElementById('t-name').value.trim();
+            const subject = document.getElementById('t-subject').value.trim();
+            const avatar_url = document.getElementById('t-img').value.trim() || null;
+            if (!name || !subject) return notify('msg-teacher', 'يرجى كتابة اسم المدرس والمادة.', false);
+
+            const { error } = await supabase.from('teachers').insert([{ name, subject, avatar_url }]);
+            if (error) notify('msg-teacher', 'خطأ: ' + error.message, false);
+            else {
+                notify('msg-teacher', 'تم إضافة المدرس بنجاح!', true);
+                document.getElementById('t-name').value = '';
+                document.getElementById('t-subject').value = '';
+                document.getElementById('t-img').value = '';
+                loadAllData();
+            }
+        }
+
+        async function addMonth() {
+            const teacher_id = document.getElementById('m-teacher').value;
+            const title = document.getElementById('m-title').value.trim();
+            if (!teacher_id || !title) return notify('msg-month', 'يرجى اختيار المدرس وكتابة اسم الشهر.', false);
+
+            const { error } = await supabase.from('months').insert([{ teacher_id, title }]);
+            if (error) notify('msg-month', 'خطأ: ' + error.message, false);
+            else {
+                notify('msg-month', 'تم إضافة الشهر بنجاح!', true);
+                document.getElementById('m-title').value = '';
+                loadAllData();
+            }
+        }
+
+        async function addLecture() {
+            const teacher_id = document.getElementById('l-teacher').value;
+            const month_id = document.getElementById('l-month').value || null;
+            const title = document.getElementById('l-title').value.trim();
+            const video_url = document.getElementById('l-video').value.trim();
+            const pdf_url = document.getElementById('l-pdf').value.trim() || null;
+
+            if (!teacher_id || !title || !video_url) return notify('msg-lecture', 'يرجى اختيار المدرس وكتابة العنوان ورابط الفيديو.', false);
+
+            const { error } = await supabase.from('lectures').insert([{ teacher_id, month_id, title, video_url, pdf_url }]);
+            if (error) notify('msg-lecture', 'خطأ: ' + error.message, false);
+            else {
+                notify('msg-lecture', 'تم نشر المحاضرة بنجاح!', true);
+                document.getElementById('l-title').value = '';
+                document.getElementById('l-video').value = '';
+                document.getElementById('l-pdf').value = '';
+                loadAllData();
+            }
+        }
+
+        let qNum = 0;
+        function addQuestionUI() {
+            qNum++;
+            const wrap = document.getElementById('questions-wrap');
+            const box = document.createElement('div');
+            box.className = 'bg-slate-900/90 border border-slate-700 p-3 rounded-lg space-y-2 q-box';
+            box.innerHTML = `
+                <div class="flex justify-between items-center text-xs font-bold text-teal-400">
+                    <span>السؤال رقم ${qNum}</span>
+                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-rose-400 hover:text-rose-300">حذف</button>
+                </div>
+                <input type="text" class="input-dark text-sm q-text" placeholder="نص السؤال...">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" class="input-dark text-xs q-0" placeholder="الخيار (أ)">
+                    <input type="text" class="input-dark text-xs q-1" placeholder="الخيار (ب)">
+                    <input type="text" class="input-dark text-xs q-2" placeholder="الخيار (ج)">
+                    <input type="text" class="input-dark text-xs q-3" placeholder="الخيار (د)">
+                </div>
+                <select class="input-dark text-xs q-ans">
+                    <option value="0">الإجابة الصحيحة: (أ)</option>
+                    <option value="1">الإجابة الصحيحة: (ب)</option>
+                    <option value="2">الإجابة الصحيحة: (ج)</option>
+                    <option value="3">الإجابة الصحيحة: (د)</option>
+                </select>
+            `;
+            wrap.appendChild(box);
+        }
+
+        async function saveExam() {
+            const teacher_id = document.getElementById('ex-teacher').value;
+            const title = document.getElementById('ex-title').value.trim();
+            const boxes = document.querySelectorAll('.q-box');
+
+            if (!teacher_id || !title || boxes.length === 0) return notify('msg-exam', 'يرجى اختيار المدرس وكتابة العنوان وإضافة سؤال واحد على الأقل.', false);
+
+            const questions = [];
+            boxes.forEach(b => {
+                questions.push({
+                    question: b.querySelector('.q-text').value,
+                    options: [b.querySelector('.q-0').value, b.querySelector('.q-1').value, b.querySelector('.q-2').value, b.querySelector('.q-3').value],
+                    correctIndex: parseInt(b.querySelector('.q-ans').value)
+                });
+            });
+
+            const { error } = await supabase.from('exams').insert([{ teacher_id, title, questions }]);
+            if (error) notify('msg-exam', 'خطأ: ' + error.message, false);
+            else {
+                notify('msg-exam', 'تم حفظ ونشر الامتحان بنجاح!', true);
+                document.getElementById('ex-title').value = '';
+                document.getElementById('questions-wrap').innerHTML = '';
+                qNum = 0;
+                loadAllData();
+            }
+        }
+
+        async function deleteRow(table, id) {
+            if (!confirm('هل أنت متأكد من الحذف نهائياً؟')) return;
+            const { error } = await supabase.from(table).delete().eq('id', id);
+            if (error) alert('فشل الحذف: ' + error.message);
+            else loadAllData();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
